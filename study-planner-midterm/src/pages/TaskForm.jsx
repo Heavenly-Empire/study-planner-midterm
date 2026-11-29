@@ -17,25 +17,56 @@ export default function TaskForm({ currentUser, onSave }) {
     api(`/activities/${id}`, { signal: controller.signal }).then(task => {
       const allowed = currentUser.role === 'administrator' ? task.scope === 'class' : task.scope === 'personal' && task.ownerId === currentUser.id
       if (!allowed) throw new Error('You cannot edit this activity.')
-      setFields(task); setLoadedId(id)
-    }).catch(error => { if (error.name !== 'AbortError') setError(error.message) })
+      setFields(task)
+      setLoadedId(id)
+    }).catch(error => {
+      if (error.name !== 'AbortError') setError(error.message)
+    })
     return () => controller.abort()
   }, [id, currentUser, attempt])
   async function submit(event) {
     event.preventDefault()
-    const next = {}
-    for (const key of ['title', 'course', 'dueDate']) if (!fields[key].trim()) next[key] = 'This field is required.'
-    setErrors(next); setSaved(null); setError('')
-    if (Object.keys(next).length) return
+    const validationErrors = {}
+    for (const field of ['title', 'course', 'dueDate']) {
+      if (!fields[field].trim()) validationErrors[field] = 'This field is required.'
+    }
+    setErrors(validationErrors)
+    setSaved(null)
+    setError('')
+    if (Object.keys(validationErrors).length) return
     setBusy(true)
     try {
       const result = await onSave({ title: fields.title, course: fields.course, dueDate: fields.dueDate, notes: fields.notes }, id)
       setSaved(result)
       if (!id) setFields({ title: '', course: '', dueDate: '', notes: '' })
-    } catch (error) { setError(error.message) }
-    finally { setBusy(false) }
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setBusy(false)
+    }
   }
-  if (id && loadedId !== id) return <main className="page"><h1>Edit activity</h1>{error ? <><p role="alert">{error}</p><button onClick={() => { setError(''); setAttempt(value => value + 1) }}>Try again</button><p><Link to="/dashboard">Return to Dashboard</Link></p></> : <p role="status">Loading activity...</p>}</main>
+
+  if (id && loadedId !== id) {
+    const retryLoad = () => {
+      setError('')
+      setAttempt(value => value + 1)
+    }
+
+    return (
+      <main className="page">
+        <h1>Edit activity</h1>
+        {error ? (
+          <>
+            <p role="alert">{error}</p>
+            <button onClick={retryLoad}>Try again</button>
+            <p><Link to="/dashboard">Return to Dashboard</Link></p>
+          </>
+        ) : (
+          <p role="status">Loading activity...</p>
+        )}
+      </main>
+    )
+  }
   return <main className="page"><h1>{id ? 'Edit activity' : 'Input Form'}</h1>
     <p>{currentUser.role === 'administrator' ? 'Class activities are visible to every student.' : 'Personal activities are visible only to you.'}</p>
     <form className="card" onSubmit={submit} noValidate>

@@ -11,15 +11,31 @@ export default function Login({ onLogin }) {
   const [busy, setBusy] = useState(false)
   async function submit(event) {
     event.preventDefault()
-    setError(''); setMessage(''); setBusy(true)
+    setError('')
+    setMessage('')
+    setBusy(true)
     try {
       if (registering) {
         await api('/auth/register', { method: 'POST', body: { name, username, password }, token: null })
-        setRegistering(false); setPassword(''); setMessage('Account created. Sign in with your new student account.')
-      } else await onLogin(username, password)
-    } catch (error) { setError(error.message) }
-    finally { setBusy(false) }
+        setRegistering(false)
+        setPassword('')
+        setMessage('Account created. Sign in with your new student account.')
+      } else {
+        await onLogin(username, password)
+      }
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setBusy(false)
+    }
   }
+
+  function toggleRegistration() {
+    setRegistering(!registering)
+    setError('')
+    setMessage('')
+  }
+
   return <main className="page login-page">
     <h1>Study Planner</h1><p>Keep class work and personal study plans together.</p>
     <form className="card" onSubmit={submit}>
@@ -30,7 +46,9 @@ export default function Login({ onLogin }) {
       <label htmlFor="username">Username</label><input id="username" value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" maxLength={40} required />
       <label htmlFor="password">Password</label><input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={registering ? 'new-password' : 'current-password'} minLength={registering ? 6 : undefined} required />
       <button disabled={busy}>{busy ? 'Please wait...' : registering ? 'Create account' : 'Sign in'}</button>
-      <button type="button" className="secondary" disabled={busy} onClick={() => { setRegistering(!registering); setError(''); setMessage('') }}>{registering ? 'Back to sign in' : 'Create student account'}</button>
+      <button type="button" className="secondary" disabled={busy} onClick={toggleRegistration}>
+        {registering ? 'Back to sign in' : 'Create student account'}
+      </button>
     </form>
   </main>
 }
