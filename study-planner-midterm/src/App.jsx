@@ -27,18 +27,33 @@ export default function App() {
     const check = async () => {
       try {
         const user = localStorage.getItem(tokenKey) ? await api('/auth/me', { signal: controller.signal }) : null
-        if (!controller.signal.aborted) { setCurrentUser(user); setSession('ready') }
+        if (!controller.signal.aborted) {
+          setCurrentUser(user)
+          setSession('ready')
+        }
       } catch (error) {
         if (error.name !== 'AbortError') {
-          if (!localStorage.getItem(tokenKey)) setSession('ready')
-          else { setSessionError(error.message); setSession('error') }
+          // The API clears the saved token when the session is rejected.
+          if (!localStorage.getItem(tokenKey)) {
+            setSession('ready')
+          } else {
+            setSessionError(error.message)
+            setSession('error')
+          }
         }
       }
     }
     check()
-    const expired = () => { setCurrentUser(null); setSession('ready'); navigate('/login', { replace: true }) }
+    const expired = () => {
+      setCurrentUser(null)
+      setSession('ready')
+      navigate('/login', { replace: true })
+    }
     window.addEventListener('session-expired', expired)
-    return () => { controller.abort(); window.removeEventListener('session-expired', expired) }
+    return () => {
+      controller.abort()
+      window.removeEventListener('session-expired', expired)
+    }
   }, [navigate, sessionAttempt])
 
   useEffect(() => {
@@ -55,7 +70,10 @@ export default function App() {
     return () => controller.abort()
   }, [currentUser, revision])
 
-  const reload = () => { setTaskState({ status: 'loading', tasks: [], progress: [], error: '' }); setRevision(value => value + 1) }
+  const reload = () => {
+    setTaskState({ status: 'loading', tasks: [], progress: [], error: '' })
+    setRevision(value => value + 1)
+  }
   const login = async (username, password) => {
     const data = await api('/auth/login', { method: 'POST', body: { username, password }, token: null })
     localStorage.setItem(tokenKey, data.token)
@@ -76,7 +94,25 @@ export default function App() {
   }
 
   if (session === 'checking') return <main className="page" aria-live="polite">Checking your session...</main>
-  if (session === 'error') return <main className="page"><h1>Unable to check your session</h1><p role="alert">{sessionError}</p><button onClick={() => { setSession('checking'); setSessionAttempt(value => value + 1) }}>Try again</button><button onClick={() => { logout(); setSession('ready') }}>Sign out</button></main>
+  if (session === 'error') {
+    const retrySession = () => {
+      setSession('checking')
+      setSessionAttempt(value => value + 1)
+    }
+    const signOut = () => {
+      logout()
+      setSession('ready')
+    }
+
+    return (
+      <main className="page">
+        <h1>Unable to check your session</h1>
+        <p role="alert">{sessionError}</p>
+        <button onClick={retrySession}>Try again</button>
+        <button onClick={signOut}>Sign out</button>
+      </main>
+    )
+  }
 
   return <Routes>
     <Route path="/login" element={currentUser ? <Navigate to="/dashboard" replace /> : <Login onLogin={login} />} />

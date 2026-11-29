@@ -7,10 +7,19 @@ export default function Profile({ currentUser, onUpdate }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function submit(event) {
-    event.preventDefault(); setBusy(true); setError(''); setMessage('')
-    try { const user = await api('/profile', { method: 'PUT', body: { name } }); onUpdate(user); setMessage('Profile saved.') }
-    catch (error) { setError(error.message) }
-    finally { setBusy(false) }
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const user = await api('/profile', { method: 'PUT', body: { name } })
+      onUpdate(user)
+      setMessage('Profile saved.')
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setBusy(false)
+    }
   }
   return <main className="page"><h1>Profile</h1><form className="card" onSubmit={submit}>
     <p><strong>Username:</strong> {currentUser.username}</p><p><strong>Role:</strong> {currentUser.role === 'administrator' ? 'Lecturer' : 'Student'}</p>
